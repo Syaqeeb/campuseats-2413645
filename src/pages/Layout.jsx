@@ -1,10 +1,20 @@
-import { Outlet, NavLink, Link } from "react-router-dom";
-import { useCart } from "../hooks/useCart.js"; // <-- Add this line!
+import { Outlet, NavLink, Link, useNavigate } from "react-router-dom";
+import { useCart } from "../hooks/useCart.js";
+import { useAuth } from "../hooks/useAuth.js";
 
 export function Layout() {
   // Read cart from global Cart Context and calculate total item count
   const { cart } = useCart();
   const count = cart.reduce((total, item) => total + item.quantity, 0);
+
+  // Read auth state and logout helper from Auth Context
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    navigate("/");
+  }
 
   return (
     <div className="app-container">
@@ -22,6 +32,18 @@ export function Layout() {
           <NavLink to="/cart" className="cart-link">
             Cart {count > 0 && <span className="cart-badge">{count}</span>}
           </NavLink>
+          {user ? (
+            <>
+              <span className="user-name">
+                Hi, {user.displayName || user.email}
+              </span>
+              <button type="button" className="link" onClick={handleLogout}>
+                Log out
+              </button>
+            </>
+          ) : (
+            <NavLink to="/login">Log in</NavLink>
+          )}
         </nav>
       </header>
 

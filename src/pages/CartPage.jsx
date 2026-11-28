@@ -1,36 +1,60 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../hooks/useCart.js";
+import { useAuth } from "../hooks/useAuth.js";
+import { createOrder } from "../ordersService.js";
 
 /**
  * Component: CartPage
  * Purpose: Manages shopping cart items, quantities, removal actions,
- * and handles checkout form validation before placing an order.
+ * and handles checkout form validation before saving an order to Firestore.
  */
 export function CartPage() {
-  // 1. Destructure required state and actions from global useCart hook
-  const { cart, total, changeQty, removeFromCart, placeOrder } = useCart();
+  // 1. Destructure required state and actions from global useCart & useAuth hooks
+  const { cart, total, changeQty, removeFromCart, clearCart } = useCart();
+  const { user } = useAuth();
 
   // 2. React Router navigation hook for programmatic redirects
   const navigate = useNavigate();
 
-  // 3. Local form state for checkout inputs
-  const [form, setForm] = useState({ name: "", mahallah: "", pickupTime: "" });
+  // 3. Local form state for checkout inputs & submission status
+  const [form, setForm] = useState({
+    name: user?.displayName || "",
+    mahallah: "",
+    pickupTime: "",
+  });
+  const [submitting, setSubmitting] = useState(false);
 
   /**
    * Handler: Form Submission
-   * Validates that all fields are filled, saves the order via global context,
-   * and programmatically redirects user to the orders page.
+   * Validates that all fields are filled, saves the order to Firestore,
+   * clears the local cart, and redirects user to the orders page.
    */
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault(); // Prevent default browser page refresh on submit
 
     // Simple validation check
-    if (!form.name || !form.mahallah || !form.pickupTime)
+    if (!form.name || !form.mahallah || !form.pickupTime) {
       return alert("Fill all fields");
+    }
 
-    placeOrder(form); // Save order and clear cart in global context
-    navigate("/orders"); // Programmatically navigate to orders history page
+    try {
+      setSubmitting(true);
+      await createOrder({
+        userId: user.uid,
+        userEmail: user.email,
+        form,
+        items: [...cart],
+        total,
+      });
+      clearCart(); // Clear cart after Firestore write succeeds
+      navigate("/orders"); // Programmatically navigate to orders history page
+    } catch (err) {
+      console.error("Failed to place order:", err);
+      alert("Failed to place order. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // 4. Empty Cart Guard Clause: Render message if no items exist in cart
@@ -92,7 +116,9 @@ export function CartPage() {
             onChange={(e) => setForm({ ...form, pickupTime: e.target.value })}
           />
 
-          <button type="submit">Place Order</button>
+          <button type="submit" disabled={submitting}>
+            {submitting ? "Placing Order..." : "Place Order"}
+          </button>
         </form>
       </div>
     </div>
