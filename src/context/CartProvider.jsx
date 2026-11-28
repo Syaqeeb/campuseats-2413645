@@ -6,7 +6,6 @@ export const CartContext = createContext(null);
 export function CartProvider({ children }) {
   // State synchronized with local storage so it survives a refresh
   const [cart, setCart] = useLocalStorage("campus-eats-cart", []);
-  const [orders, setOrders] = useLocalStorage("campus-eats-orders", []);
 
   // Calculate cart total amount
   const total = cart.reduce(
@@ -55,29 +54,15 @@ export function CartProvider({ children }) {
     setCart([]);
   };
 
-  const placeOrder = (form) => {
-    const newOrder = {
-      id: Date.now().toString().slice(-6),
-      ...form,
-      items: [...cart],
-      total,
-      date: new Date().toISOString(),
-    };
-    setOrders((prevOrders) => [newOrder, ...prevOrders]);
-    clearCart();
-  };
-
   return (
     <CartContext.Provider
       value={{
         cart,
-        orders,
         total,
         addToCart,
         changeQty,
         removeFromCart,
         clearCart,
-        placeOrder,
       }}
     >
       {children}

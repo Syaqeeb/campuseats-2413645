@@ -2,12 +2,12 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../hooks/useCart.js";
 import { useAuth } from "../hooks/useAuth.js";
-import { createOrder } from "../ordersService.js";
+import { placeOrders } from "../services/orders.js";
 
 /**
- * Component: CartPage
- * Purpose: Manages shopping cart items, quantities, removal actions,
- * and handles checkout form validation before saving an order to Firestore.
+- Component: CartPage
+- Purpose: Manages shopping cart items, quantities, removal actions,
+- and handles checkout form validation before saving orders per vendor to Firestore.
  */
 export function CartPage() {
   // 1. Destructure required state and actions from global useCart & useAuth hooks
@@ -26,9 +26,9 @@ export function CartPage() {
   const [submitting, setSubmitting] = useState(false);
 
   /**
-   * Handler: Form Submission
-   * Validates that all fields are filled, saves the order to Firestore,
-   * clears the local cart, and redirects user to the orders page.
+- Handler: Form Submission
+- Validates that all fields are filled, saves one order per vendor to Firestore,
+- clears the local cart, and redirects user to the orders page.
    */
   const handleSubmit = async (e) => {
     e.preventDefault(); // Prevent default browser page refresh on submit
@@ -40,14 +40,8 @@ export function CartPage() {
 
     try {
       setSubmitting(true);
-      await createOrder({
-        userId: user.uid,
-        userEmail: user.email,
-        form,
-        items: [...cart],
-        total,
-      });
-      clearCart(); // Clear cart after Firestore write succeeds
+      await placeOrders(user, cart, form);
+      clearCart(); // Clear cart after Firestore batch write succeeds
       navigate("/orders"); // Programmatically navigate to orders history page
     } catch (err) {
       console.error("Failed to place order:", err);

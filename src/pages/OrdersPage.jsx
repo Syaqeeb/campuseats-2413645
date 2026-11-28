@@ -1,41 +1,39 @@
-import React, { useEffect, useState } from "react";
-import { useAuth } from "../hooks/useAuth.js";
-import { getUserOrders } from "../ordersService.js";
+import React, { useState } from "react";
+import { useMyOrders } from "../hooks/useMyOrders.js";
+import { OrderStatus } from "../components/OrderStatus.jsx";
+import { changePickupTime, cancelOrder } from "../services/orders.js";
 
-/**
- * Component: OrdersPage
- * Purpose: Fetches and displays the signed-in user's order history from Firestore,
- * listing order IDs, status, customer details, pickup times, and items.
- */
 export function OrdersPage() {
-  const { user } = useAuth();
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { orders, loading, error } = useMyOrders();
+  const [pickupDrafts, setPickupDrafts] = useState({});
+  const [busyId, setBusyId] = useState(null);
 
-  useEffect(() => {
-    let ignore = false;
+  const handlePickupChange = async (orderId, currentPickupTime) => {
+    const nextTime = pickupDrafts[orderId] ?? currentPickupTime;
+    if (!nextTime || nextTime === currentPickupTime) return;
 
-    async function loadOrders() {
-      if (!user) return;
-      try {
-        setLoading(true);
-        setError("");
-        const data = await getUserOrders(user.uid);
-        if (!ignore) setOrders(data);
-      } catch (err) {
-        console.error("Failed to load orders:", err);
-        if (!ignore) setError("Could not load your orders.");
-      } finally {
-        if (!ignore) setLoading(false);
-      }
+    try {
+      setBusyId(orderId);
+      await changePickupTime(orderId, nextTime);
+    } catch (err) {
+      console.error("Failed to update pickup time:", err);
+      alert("Could not update pickup time. Please try again.");
+    } finally {
+      setBusyId(null);
     }
+  };
 
-    loadOrders();
-    return () => {
-      ignore = true;
-    };
-  }, [user]);
+  const handleCancelOrder = async (orderId) => {
+    try {
+      setBusyId(orderId);
+      await cancelOrder(orderId);
+    } catch (err) {
+      console.error("Failed to cancel order:", err);
+      alert("Could not cancel order. Please try again.");
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   if (loading) return <div className="status-msg">Loading orders...</div>;
   if (error) return <div className="status-msg">{error}</div>;
@@ -46,31 +44,76 @@ export function OrdersPage() {
     <div className="orders-page">
       <h2>My Orders</h2>
 
-      {orders.map((order) => (
-        <div key={order.id} className="order-card">
-          <h3>Order #{order.id.slice(0, 6).toUpperCase()}</h3>
-          <p>
-            <strong>Status:</strong> {order.status || "Pending"}
-          </p>
-          <p>
-            <strong>Customer:</strong> {order.name} ({order.mahallah})
-          </p>
-          <p>
-            <strong>Pickup Time:</strong> {order.pickupTime}
-          </p>
-          <p>
-            <strong>Total Paid:</strong> RM {Number(order.total).toFixed(2)}
-          </p>
+      {orders.map((order) => {
+        const draftTime = pickupDrafts[order.id] ?? order.pickupTime ?? "";
+        const isBusy = busyId === order.id;
+        const shortId = String(order.id || "")
+          .slice(0, 6)
+          .toUpperCase();
+        const safeTotal = Number(order.total ?? 0).toFixed(2);
 
-          <ul>
-            {order.items?.map((item) => (
-              <li key={item.id}>
-                {item.name} x {item.qty || item.quantity || 1}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+        return (
+          <div key={order.id} className="order-card">
+            <h3>Order #{shortId}</h3>
+            {order.vendorName && (
+              <p>
+                <strong>Vendor:</strong> {order.vendorName}
+              </p>
+            )}
+            <p>
+              <strong>Status:</strong> <OrderStatus status={order.status} />
+            </p>
+            <p>
+              <strong>Customer:</strong> {order.studentName || order.name} (
+              {order.mahallah})
+            </p>
+            <p>
+              <strong>Pickup Time:</strong> {order.pickupTime}
+            </p>
+            <p>
+              <strong>Total Paid:</strong> RM {safeTotal}
+            </p>
+
+            <ul>
+              {order.items?.map((item, idx) => (
+                <li key={item.itemId || item.id || `${order.id}-${idx}`}>
+                  {item.name} x {item.qty || item.quantity || 1}
+                </li>
+              ))}
+            </ul>
+
+            <div className="order-actions">
+              <input
+                type="time"
+                value={draftTime}
+                disabled={isBusy}
+                onChange={(e) =>
+                  setPickupDrafts((prev) => ({
+                    ...prev,
+                    [order.id]: e.target.value,
+                  }))
+                }
+              />
+              <button
+                type="button"
+                disabled={
+                  isBusy || !draftTime || draftTime === order.pickupTime
+                }
+                onClick={() => handlePickupChange(order.id, order.pickupTime)}
+              >
+                Update Pickup Time
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => handleCancelOrder(order.id)}
+              >
+                Cancel Order
+              </button>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

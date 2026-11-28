@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { useVendors } from "../hooks/useVendors.js";
 
 /**
- * Component: HomePage
- * Purpose: Displays available campus vendors in a responsive grid layout.
- * Features: Includes a custom countdown timer for the Daily Special feature (Matric requirement ending in 5).
+- Component: HomePage
+- Purpose: Displays available campus vendors in a responsive grid layout.
+- Features: Includes a custom countdown timer for the Daily Special feature (Matric requirement ending in 5).
  */
 export function HomePage() {
   // Read vendor data and async status from custom hook
@@ -22,10 +22,15 @@ export function HomePage() {
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
-        if (prev.seconds > 0) return { ...prev, seconds: prev.seconds - 1 };
-        if (prev.minutes > 0) return { ...prev, minutes: 59, seconds: 59 };
-        if (prev.hours > 0)
+        if (prev.seconds > 0) {
+          return { ...prev, seconds: prev.seconds - 1 };
+        }
+        if (prev.minutes > 0) {
+          return { ...prev, minutes: prev.minutes - 1, seconds: 59 };
+        }
+        if (prev.hours > 0) {
           return { hours: prev.hours - 1, minutes: 59, seconds: 59 };
+        }
         return prev; // Stop at 00:00:00
       });
     }, 1000);
