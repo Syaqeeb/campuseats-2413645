@@ -5,10 +5,13 @@ import { useAuth } from "../hooks/useAuth.js";
 export function Layout() {
   // Read cart from global Cart Context and calculate total item count
   const { cart } = useCart();
-  const count = cart.reduce((total, item) => total + item.quantity, 0);
+  const count = cart.reduce(
+    (total, item) => total + (item.qty || item.quantity || 1),
+    0,
+  );
 
-  // Read auth state and logout helper from Auth Context
-  const { user, logout } = useAuth();
+  // Read auth state, role, and logout helper from Auth Context
+  const { user, role, logout } = useAuth();
   const navigate = useNavigate();
 
   async function handleLogout() {
@@ -28,6 +31,11 @@ export function Layout() {
           <NavLink to="/" end>
             Vendors
           </NavLink>
+          {role === "vendor" && <NavLink to="/dashboard">Dashboard</NavLink>}
+          {role === "admin" && <NavLink to="/admin">Admin</NavLink>}
+          {role === "student" && (
+            <NavLink to="/become-vendor">Sell food</NavLink>
+          )}
           <NavLink to="/orders">My Orders</NavLink>
           <NavLink to="/cart" className="cart-link">
             Cart {count > 0 && <span className="cart-badge">{count}</span>}
@@ -36,6 +44,7 @@ export function Layout() {
             <>
               <span className="user-name">
                 Hi, {user.displayName || user.email}
+                {role ? ` (${role})` : ""}
               </span>
               <button type="button" className="link" onClick={handleLogout}>
                 Log out

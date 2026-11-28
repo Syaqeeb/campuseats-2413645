@@ -30,3 +30,10 @@ Add a new section every week, before you tag. Did not use AI? Write "None" under
 - What I asked for: Guidance on extracting custom hooks (`useLocalStorage`, `useVendors`, `useCart`), setting up the Context API (`CartProvider`), and configuring React Router v7+ routes with dynamic parameters (`:id`), layout wrappers, and programmatic navigation.
 - What I kept, changed or rejected, and why: Kept the `useLocalStorage` synchronization and `CartProvider` structure to ensure the cart survives page refreshes without prop-drilling.
 - One thing the AI got wrong and how I fixed it: The AI initially used old `react-router-dom` imports. I fixed them to use `react-router` as specified in the lab instructions.
+
+## Week 7
+
+- **Tools used:** Gemini, Firebase Console (Firestore & Rules Playground), VS Code / React development environment
+- **What I asked:** Step-by-step guidance for Week 7 CampusEats tasks including roles, vendor/admin workflows, `firestore.rules`, Rules Playground tests, the digit-5 daily special feature, and M2 reflection prep.
+- **What I kept or changed:** Kept the role-based UI routing, vendor dashboard and approval flow, and `firestore.rules` structure, while keeping menu photos link-based rather than enabling paid Cloud Storage and adjusting the Playground test inputs and `REFLECTION.md` wording to fit my shop (`2413645-pinggan-panas`) and test accounts.
+- **One thing the AI got wrong:** Initially pointed toward Firebase Cloud Storage setup and billing prompts even though this lab uses link-based menu photos without Cloud Storage, and gave conflicting Playground simulation options (`update` vs `create`) before settling on a single test.

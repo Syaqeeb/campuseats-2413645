@@ -1,8 +1,8 @@
-import { useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 
 function Header({ cartCount }) {
-  const { user, logout } = useAuth();
+  const { user, role, logout } = useAuth();
   const navigate = useNavigate();
 
   async function handleLogout() {
@@ -12,24 +12,30 @@ function Header({ cartCount }) {
 
   return (
     <header className="header">
-      <h1 className="logo">CampusEats</h1>
+      <h1 className="logo">
+        <Link to="/">CampusEats</Link>
+      </h1>
       <nav className="nav">
-        <a href="#">Vendors</a>
-        <a href="#">My Orders</a>
-        <a href="#">
+        <NavLink to="/">Vendors</NavLink>
+        {role === "vendor" && <NavLink to="/dashboard">Dashboard</NavLink>}
+        {role === "admin" && <NavLink to="/admin">Admin</NavLink>}
+        {role === "student" && <NavLink to="/become-vendor">Sell food</NavLink>}
+        <NavLink to="/orders">My Orders</NavLink>
+        <NavLink to="/cart">
           Cart <span className="badge">{cartCount}</span>
-        </a>
+        </NavLink>
         {user ? (
           <>
             <span className="user-name">
               Hi, {user.displayName || user.email}
+              {role ? ` (${role})` : ""}
             </span>
             <button type="button" className="link" onClick={handleLogout}>
               Log out
             </button>
           </>
         ) : (
-          <a href="/login">Log in</a>
+          <Link to="/login">Log in</Link>
         )}
       </nav>
     </header>
